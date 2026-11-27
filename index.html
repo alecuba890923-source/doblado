@@ -263,7 +263,7 @@ function calc(){
     if(!(H>0&&D>0&&S>0))return {err:'Escribe la altura, la distancia y la separación entre tubos.'};
     const c=offsetCore(H,D,a),f=Math.tan(a*Math.PI/360),adj=S*f;
     const T=Array.from({length:n},(_,i)=>({A:c.A-i*adj,B:c.B-i*adj}));
-    R.marks=[{k:'A',n:`Tubo 1 · primera doblez · ${a}°`,p:c.A},{k:'B',n:`Tubo 1 · segunda doblez · ${a}°`,p:c.B}];
+    R.marks=[{k:'A',n:`Tubo 1 · primera doblez · ${a}°`,p:c.A},{k:'B',n:`Tubo 1 · segunda doblez · ${a}°`,p:c.B}];R.tubes=T;
     R.facts=[['Ajuste por tubo',fr(adj)],['Shrink',fr(c.s)],['Entre dobleces',fr(c.L)],['Multiplicador','×'+c.g.m]];
     R.extra=`<section><h2>Marcas de cada tubo</h2><div class="scroll"><table><thead><tr><th>Tubo</th><th>Marca A</th><th>Marca B</th></tr></thead><tbody>${T.map((t,i)=>`<tr><td>Tubo ${i+1}</td><td>${fr(t.A)}</td><td>${fr(t.B)}</td></tr>`).join('')}</tbody></table></div></section>`;
     R.steps=['El Tubo 1 es el que va del lado contrario hacia donde sale el offset (si el offset sube, el Tubo 1 es el de abajo).',`Cada tubo siguiente lleva sus dos marcas ${fr(adj)} más cerca de la punta (${fr(S)} × ${f.toFixed(3)}).`,'Todas las puntas arrancan parejas. Cada tubo se dobla igual que un offset normal: flecha en A, media vuelta, flecha en B.'];
@@ -344,7 +344,7 @@ function out(){
   h+=`<div class="row"><button type="button" class="copy" id="copy">Copiar medidas</button></div>`;
   $('more').innerHTML=h;draw()}
 function copyText(){const R=last;if(!R)return '';const M=MODES[st.mode],v=st.v[st.mode];
-  return [M.t+(M.ang?' a '+v.ang+'°':''),...R.marks.map(m=>(st.mode==='dob'?'':`Marca ${m.k} · `)+`${m.n}: ${fr(m.p)}`),...R.facts.map(([l,x])=>`${l}: ${x}`)].join('\n')}
+  return [M.t+(M.ang?' a '+v.ang+'°':''),...R.marks.map(m=>(st.mode==='dob'?'':`Marca ${m.k} · `)+`${m.n}: ${fr(m.p)}`),...R.facts.map(([l,x])=>`${l}: ${x}`),...(R.tubes||[]).map((t,i)=>`Tubo ${i+1}: A ${fr(t.A)} · B ${fr(t.B)}`)].join('\n')}
 
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;st.mode=b.dataset.m;save();render()});
 $('form').addEventListener('submit',e=>e.preventDefault());
