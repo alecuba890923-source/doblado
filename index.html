@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de doblado</title>
+<meta name="theme-color" content="#0c0c0b">
+<meta name="description" content="Shrink, offsets, saddles y 90° para tubo EMT. Funciona sin internet.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday job-site tool, plain Spanish, big numbers
+   IDEA a gold tape measure laid under a stick of EMT, marks in red marker
+   PICTURE the bent tube in side view over the straight tube with its marks on the tape
+   COLOUR black ground, gold tape #f2b705, galvanized silver tube, red marker #ff4b3e
+   TYPE Barlow Condensed for numbers and titles, Barlow for text
+   LAYOUT laptop: inputs left, drawing and marks right; phone: title, tabs, inputs, marks, drawing */
+:root{color-scheme:dark;--bg:#0c0c0b;--panel:#161512;--line:#2d2a25;--ink:#f3eee3;--mut:#bdb5a5;--gold:#f2b705;--red:#ff4b3e}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,Roboto,system-ui,sans-serif;overflow-x:clip;padding-top:env(safe-area-inset-top)}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.tape{height:18px;background:repeating-linear-gradient(90deg,#1a1400 0 1px,transparent 1px 10px) top/100% 6px no-repeat,repeating-linear-gradient(90deg,#1a1400 0 2px,transparent 2px 60px) top/100% 12px no-repeat,var(--gold)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+header .wrap{padding-top:22px}
+h1{font:700 clamp(34px,5.2vw,50px)/1.05 "Barlow Condensed","Roboto Condensed",Barlow,sans-serif;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mut);margin:0;max-width:64ch}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}
+.tab{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.tab[aria-pressed=true]{background:var(--gold);color:#140f00;border-color:var(--gold)}
+.tab:focus-visible,.chip:focus-visible,.ghost:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.desc{color:var(--mut);margin:8px 0 16px}
+.grid{display:grid;gap:16px;padding-bottom:20px}
+@media(min-width:820px){.grid{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fld{margin-bottom:14px}
+label,.lab{display:block;font-weight:600;margin-bottom:6px}
+.inp{position:relative}
+input,select{width:100%;height:50px;font:500 17px Barlow,Roboto,sans-serif;color:var(--ink);background:#0b0b0a;border:1px solid #47423a;border-radius:10px;padding:0 60px 0 14px}
+select{padding-right:14px}
+.inp span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:14px;pointer-events:none}
+input:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+small{display:block;color:var(--mut);font-size:14px;margin-top:5px;line-height:1.35}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;min-width:58px;padding:0 12px;border-radius:10px;border:1px solid #47423a;background:transparent;font:600 18px "Barlow Condensed","Roboto Condensed",sans-serif}
+.chip[aria-pressed=true]{background:var(--gold);color:#140f00;border-color:var(--gold)}
+.ghost{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #47423a;background:transparent;color:var(--mut);margin-top:10px}
+.res{display:flex;flex-direction:column;gap:16px}
+.fig{position:relative;height:clamp(280px,32vw,340px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.cap{color:var(--mut);font-size:14px;margin:6px 0 0}
+#marks{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:10px}
+.mk{display:flex;gap:12px;align-items:flex-start;background:#0f0e0c;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.bd{flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:700 17px "Barlow Condensed","Roboto Condensed",sans-serif;margin-top:3px}
+.mn{color:var(--mut);font-size:14px}
+.mv{font:600 clamp(32px,4vw,40px)/1.05 "Barlow Condensed","Roboto Condensed",sans-serif;white-space:nowrap}
+.ms{color:var(--mut);font-size:14px;white-space:nowrap}
+#more{display:flex;flex-direction:column;gap:16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px}
+.ft{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ft span{display:block;color:var(--mut);font-size:14px}
+.ft b{font:600 26px/1.15 "Barlow Condensed","Roboto Condensed",sans-serif;white-space:nowrap}
+.ft.hi{background:var(--gold);color:#140f00;border-color:var(--gold)}
+.ft.hi span{color:#3d2e00}
+.warn{border:1px solid var(--red);color:#ffd6d0;background:#2a0f0c;border-radius:12px;padding:10px 14px}
+.empty{color:var(--mut);margin:0}
+h2{font:600 24px/1.2 "Barlow Condensed","Roboto Condensed",sans-serif;margin:0 0 8px}
+ol{margin:0;padding-left:22px}
+ol li{margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.copy{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:600}
+#install{margin-top:12px;background:var(--gold);color:#140f00}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:14px}
+td{font-variant-numeric:tabular-nums}
+.tgrid{display:grid;gap:16px;padding-bottom:20px}
+@media(min-width:820px){.tgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tgrid p{margin:0 0 10px}
+footer{color:var(--mut);font-size:14px;padding-bottom:28px}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.vl{font:700 15px "Barlow Condensed","Roboto Condensed",sans-serif;fill:var(--red);text-anchor:middle}
+.tn{font:600 13px "Barlow Condensed","Roboto Condensed",sans-serif;fill:#1a1400;text-anchor:middle;stroke:none}
+.bt{font:700 14px "Barlow Condensed","Roboto Condensed",sans-serif;fill:#fff;text-anchor:middle;stroke:none}
+@media(max-width:819px){#marks{order:1}.figwrap{order:2}#more{order:3}}
+@media(max-width:600px){th,td{padding:8px 6px;font-size:14px}}
+</style>
+</head>
+<body>
+<div class="tape" aria-hidden="true"></div>
+<header><div class="wrap">
+  <h1>Calculadora de doblado</h1>
+  <p class="sub">Shrink, offsets, saddles y 90° para tubo EMT. Todas las marcas se miden desde la punta del tubo, en pulgadas, redondeadas a 1/16".</p>
+  <button type="button" class="copy" id="install" hidden>Instalar app en este teléfono</button>
+  <nav class="tabs" id="tabs" aria-label="Tipo de doblez"></nav>
+  <p class="desc" id="desc"></p>
+</div></header>
+
+<main class="wrap">
+  <div class="grid" id="calc">
+    <form class="panel" id="form" autocomplete="off"></form>
+    <section class="panel res" aria-live="polite">
+      <div class="figwrap"><div class="fig"><svg id="pic" role="img" aria-label="Dibujo del tubo doblado y del tubo derecho con las marcas"></svg></div>
+        <p class="cap" id="cap"></p></div>
+      <div id="marks"></div>
+      <div id="more"></div>
+    </section>
+  </div>
+
+  <div class="tgrid" id="tabla" hidden>
+    <section class="panel">
+      <h2>Multiplicador y shrink por ángulo</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Ángulo</th><th>Multiplicador</th><th>Shrink por pulgada</th><th>Paralelos (×)</th></tr></thead>
+        <tbody>
+          <tr><td>10°</td><td>6</td><td>1/16"</td><td>0.087</td></tr>
+          <tr><td>22.5°</td><td>2.6</td><td>3/16"</td><td>0.199</td></tr>
+          <tr><td>30°</td><td>2</td><td>1/4"</td><td>0.268</td></tr>
+          <tr><td>45°</td><td>1.4</td><td>3/8"</td><td>0.414</td></tr>
+          <tr><td>60°</td><td>1.2</td><td>1/2"</td><td>0.577</td></tr>
+        </tbody></table></div>
+      <p style="margin-top:12px">Entre dobleces = altura × multiplicador. Shrink = altura × shrink por pulgada. Paralelos: separación centro a centro × el número de la última columna.</p>
+    </section>
+    <section class="panel">
+      <h2>Descuento del 90° (take-up)</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Doblador EMT</th><th>Descuento</th></tr></thead>
+        <tbody><tr><td>1/2"</td><td>5"</td></tr><tr><td>3/4"</td><td>6"</td></tr><tr><td>1"</td><td>8"</td></tr><tr><td>1 1/4"</td><td>11"</td></tr></tbody></table></div>
+      <p style="margin-top:12px">Marca = altura del stub − descuento. Flecha del doblador en la marca.</p>
+    </section>
+    <section class="panel">
+      <h2>Saddle de 3 puntos</h2>
+      <p>Centro a 45°, los dos lados a 22.5°.</p>
+      <p>Shrink: 3/16" por cada pulgada de altura, se le suma a la marca del centro.</p>
+      <p>Marcas de los lados: 2 1/2" por cada pulgada de altura, medidas desde el centro.</p>
+    </section>
+    <section class="panel">
+      <h2>¿Qué es el shrink?</h2>
+      <p>Cuando haces un offset o un saddle, el tubo se "encoge": la parte doblada ya no corre derecho, entonces el tubo llega menos lejos.</p>
+      <p>Por eso, cuando mides hacia un obstáculo, le sumas el shrink a la marca. Si trabajas alejándote del obstáculo, no hace falta sumarlo.</p>
+      <p>Rolling offset: offset real = √(subida² + lado²). Con ese número se usa la tabla normal.</p>
+    </section>
+  </div>
+
+  <footer>Valores de la tabla de campo que traen casi todos los dobladores de mano. Cada doblador puede variar un poco: prueba con un pedazo de tubo antes de doblar el bueno. Funciona sin internet después de abrirla una vez.</footer>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ANG={'10':{m:6,s:1/16},'22.5':{m:2.6,s:3/16},'30':{m:2,s:1/4},'45':{m:1.4,s:3/8},'60':{m:1.2,s:1/2}};
+const PRE=[['5','1/2"'],['6','3/4"'],['8','1"'],['11','1 1/4"']];
+const MODES={
+  offset:{t:'Offset',d:'Para esquivar algo que sobresale (una caja, un tubo, un escalón) y seguir derecho.',ang:1,f:[['h','Altura del offset','Cuánto se tiene que despegar el tubo'],['d','Distancia al obstáculo','Desde la punta del tubo hasta donde empieza el obstáculo']]},
+  s3:{t:'Saddle 3 puntos',d:'Para brincar por encima de un tubo redondo u otra cosa chica, con 3 dobleces (45° al centro, 22.5° a los lados).',f:[['h','Altura del obstáculo','Ej: lo que mide de grueso el tubo que vas a brincar'],['d','Distancia al centro del obstáculo','Desde la punta del tubo']]},
+  s4:{t:'Saddle 4 puntos',d:'Para pasar por encima de algo ancho (una viga, un ducto), con 4 dobleces.',ang:1,f:[['h','Altura del obstáculo',''],['d','Distancia al obstáculo','Desde la punta del tubo hasta donde empieza'],['w','Ancho del obstáculo','Súmale 1" o 2" de holgura']]},
+  stub:{t:'Stub 90°',d:'Para subir el tubo derecho a 90° desde el piso o la pared, con la Dobladora 1 o la 2. También el back to back.',f:[['h','Altura del stub','Desde el piso hasta la punta del tubo'],['dob'],['bb','Back to back (opcional)','Largo por fuera entre los dos 90°']]},
+  dob:{t:'Mis dobladoras',d:'Guarda el take-up de tus dos dobladoras. Si una no lo trae marcado, haz la prueba y la calculadora lo saca.'},
+  roll:{t:'Rolling offset',d:'Offset que sube y se va de lado al mismo tiempo (en diagonal).',ang:1,f:[['v','Cuánto sube','Medida vertical del offset'],['hz','Cuánto se va de lado','Medida horizontal del offset'],['d','Distancia al obstáculo','Desde la punta del tubo']]},
+  par:{t:'Offsets paralelos',d:'Varios tubos juntos haciendo el mismo offset, para que queden parejos.',ang:1,f:[['h','Altura del offset',''],['d','Distancia al obstáculo','Desde la punta del Tubo 1'],['s','Separación centro a centro','De un tubo al otro'],['n','Cuántos tubos','']]},
+  tabla:{t:'Tabla',d:'Multiplicadores, shrink y descuentos de un vistazo.'}
+};
+const DEF={offset:{h:'6',d:'40',ang:'30'},s3:{h:'3',d:'30'},s4:{h:'6',d:'30',w:'12',ang:'30'},stub:{h:'12',dob:'0',bb:''},dob:{sel:'0'},roll:{v:'6',hz:'8',d:'40',ang:'45'},par:{h:'6',d:'40',s:'2',n:'3',ang:'30'}};
+const KEY='doblado-v1';
+const DOBDEF=[{n:'Dobladora 1',t:'5',pm:'',ps:''},{n:'Dobladora 2',t:'5 1/4',pm:'10',ps:'15 1/4'}];
+const st={mode:'offset',v:JSON.parse(JSON.stringify(DEF)),dob:JSON.parse(JSON.stringify(DOBDEF))};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o){if(MODES[o.mode])st.mode=o.mode;for(const m in DEF)if(o.v&&o.v[m])for(const k in DEF[m])if(typeof o.v[m][k]==='string')st.v[m][k]=o.v[m][k];
+  if(Array.isArray(o.dob)&&o.dob.length===2)o.dob.forEach((d,j)=>{for(const k in DOBDEF[j])if(d&&typeof d[k]==='string')st.dob[j][k]=d[k]})}}catch(e){}
+for(const m in DEF){if(DEF[m].ang&&!ANG[st.v[m].ang])st.v[m].ang=DEF[m].ang}
+if(!['0','1'].includes(st.v.stub.dob))st.v.stub.dob='0';if(!['0','1'].includes(st.v.dob.sel))st.v.dob.sel='0';
+const dn=j=>st.dob[j].n.trim()||'Dobladora '+(j+1);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+const num=raw=>{let t=String(raw??'').trim().toLowerCase().replace(/,/g,'.').replace(/["”″]|pulgadas?|pulg|in\b/g,'').trim();if(!t)return NaN;let ft=0;
+  const m=t.match(/^(\d+(?:\.\d+)?)\s*(?:'|’|ft|pies?)\s*(.*)$/);if(m){ft=+m[1]*12;t=m[2].trim();if(!t)return ft}
+  t=t.replace(/(\d)\s*-\s*(\d)/,'$1 $2');let r;
+  if(/^\d*\.?\d+$/.test(t))return ft+ +t;
+  if(r=t.match(/^(\d+)\s+(\d+)\/(\d+)$/))return +r[3]?ft+ +r[1]+r[2]/r[3]:NaN;
+  if(r=t.match(/^(\d+)\/(\d+)$/))return +r[2]?ft+r[1]/r[2]:NaN;
+  return NaN};
+const fr=x=>{if(!isFinite(x))return '—';const neg=x<0;const n=Math.round(Math.abs(x)*16);const w=Math.floor(n/16);let r=n%16,d=16;while(r&&r%2===0){r/=2;d/=2}
+  return (neg&&n?'−':'')+(w||!r?w:'')+(w&&r?' ':'')+(r?r+'/'+d:'')+'"'};
+const sub=x=>{if(!isFinite(x))return 'Todavía no tiene take-up';const n=Math.round(Math.abs(x)*16),p=[];if(n>=192){const f=Math.floor(n/192);p.push(f+"' "+fr((n-f*192)/16))}p.push((x*2.54).toFixed(1)+' cm');return p.join(' · ')};
+
+const tailOf=p=>Math.max(8,p*.18);
+function offsetCore(H,D,a){const g=ANG[a],L=H*g.m,s=H*g.s,B=D+s;return {g,L,s,A:B-L,B}}
+function calc(){
+  const m=st.mode,v=st.v[m],a=v.ang,R={marks:[],facts:[],steps:[],warn:'',extra:''};
+  if(m==='offset'||m==='roll'){
+    let H=num(v.h);const D=num(v.d);
+    if(m==='roll'){const V=num(v.v),Z=num(v.hz);if(!(V>=0&&Z>=0&&V+Z>0))return {err:'Escribe cuánto sube y cuánto se va de lado.'};H=Math.hypot(V,Z);
+      R.facts.push(['Offset real',fr(H)]);R.steps.push(`El offset real es ${fr(H)} (raíz de ${fr(V)}² + ${fr(Z)}²). Con esa medida salen las marcas.`)}
+    if(!(H>0))return {err:'Escribe la altura del offset.'};
+    const hasD=D>0,c=offsetCore(H,hasD?D:H*ANG[a].m+6,a);
+    R.facts.unshift(['Shrink',fr(c.s)]);R.facts.push(['Entre dobleces',fr(c.L)],['Multiplicador','×'+c.g.m],['Shrink por pulgada',fr(c.g.s)]);
+    if(hasD){R.marks=[{k:'A',n:`Primera doblez · ${a}°`,p:c.A},{k:'B',n:`Segunda doblez · ${a}°`,p:c.B}];
+      R.steps.push(`Mide desde la punta del tubo: marca A en ${fr(c.A)} y marca B en ${fr(c.B)}. El shrink (${fr(c.s)}) ya está sumado.`,`Pon la flecha del doblador en A y dobla a ${a}°.`,`Gira el tubo media vuelta (180°), pon la flecha en B y dobla otra vez a ${a}°.`);
+      if(m==='roll')R.steps.push('Las dos dobleces van en el mismo plano diagonal: gira el tubo en el doblador hasta que el offset apunte hacia arriba y de lado a la vez.');
+      else R.steps.push('Mira el tubo de lado: las dos dobleces tienen que quedar en el mismo plano, sin torcerse.');
+      if(c.A<0)R.warn='La marca A cae antes de la punta del tubo: el obstáculo está muy cerca. Usa un ángulo más grande, o deja el tubo más largo y córtalo después.'}
+    else R.note='Escribe la distancia al obstáculo para sacar las marcas.';
+    R.fig={tubes:[{b:[[c.A,+a],[c.B,-a]],y:0}],len:c.B+tailOf(c.B),obs:hasD?{t:'r',x:D,w:Math.max(3,c.L*.45),h:H*.8}:null};
+    return R}
+  if(m==='s3'){
+    const H=num(v.h),D=num(v.d);if(!(H>0&&D>0))return {err:'Escribe la altura del obstáculo y la distancia a su centro.'};
+    const s=H*3/16,B=D+s,sp=H*2.5,A=B-sp,C=B+sp;
+    R.marks=[{k:'A',n:'Primera doblez · 22.5°',p:A},{k:'B',n:'Centro · 45°',p:B},{k:'C',n:'Última doblez · 22.5°',p:C}];
+    R.facts=[['Shrink (al centro)',fr(s)],['Pérdida total del tubo',fr(2*s)],['De A al centro y del centro a C',fr(sp)],['Shrink por pulgada','3/16"']];
+    R.steps=[`Marca el centro B en ${fr(B)} desde la punta. Ya tiene sumado el shrink (${fr(s)}).`,`Marca A en ${fr(A)} y C en ${fr(C)} (${fr(sp)} antes y después del centro).`,'Dobla 45° en B usando la muesca o la gota del doblador (la marca de centro de saddle).','Gira el tubo media vuelta y dobla 22.5° en A y en C con la flecha, para que el tubo regrese a la pared.'];
+    if(A<0)R.warn='La marca A cae antes de la punta del tubo: el obstáculo está muy cerca de la punta. Deja el tubo más largo y córtalo después.';
+    R.fig={tubes:[{b:[[A,22.5],[B,-45],[C,22.5]],y:0}],len:C+tailOf(C),obs:{t:'c',x:D,r:H*.42}};return R}
+  if(m==='s4'){
+    const H=num(v.h),D=num(v.d),Wd=num(v.w);if(!(H>0&&D>0&&Wd>0))return {err:'Escribe la altura, la distancia y el ancho del obstáculo.'};
+    const g=ANG[a],L=H*g.m,s=H*g.s,B=D+s,A=B-L,C=D+Wd+s,E=C+L;
+    R.marks=[{k:'A',n:`Doblez 1 · ${a}° (sube)`,p:A},{k:'B',n:`Doblez 2 · ${a}°`,p:B},{k:'C',n:`Doblez 3 · ${a}° (baja)`,p:C},{k:'D',n:`Doblez 4 · ${a}°`,p:E}];
+    R.facts=[['Shrink por offset',fr(s)],['Pérdida total del tubo',fr(2*s)],['Entre dobleces',fr(L)],['Multiplicador','×'+g.m]];
+    R.steps=[`Marca desde la punta del tubo: A ${fr(A)}, B ${fr(B)}, C ${fr(C)} y D ${fr(E)}. El shrink ya está sumado.`,`Primer offset (sube): flecha del doblador en A y dobla ${a}°. Gira el tubo media vuelta, flecha en B y dobla ${a}°.`,`Segundo offset (baja): sin girar el tubo, flecha en C y dobla ${a}°. Gira media vuelta, flecha en D y dobla ${a}°.`,'Mira el tubo de lado: las 4 dobleces tienen que quedar en el mismo plano.'];
+    if(A<0)R.warn='La marca A cae antes de la punta del tubo: el obstáculo está muy cerca. Usa un ángulo más grande o deja el tubo más largo.';
+    R.fig={tubes:[{b:[[A,+a],[B,-a],[C,-a],[E,+a]],y:0}],len:E+tailOf(E),obs:{t:'r',x:D,w:Wd,h:H*.85}};return R}
+  if(m==='stub'){
+    const i=+v.dob,j=1-i,H=num(v.h),ded=num(st.dob[i].t),od=num(st.dob[j].t),bb=num(v.bb);
+    if(!(H>0))return {err:'Escribe la altura del stub.'};if(!(ded>0))return {err:`${dn(i)} todavía no tiene take-up. Pónselo en la pestaña Mis dobladoras.`};
+    const M=H-ded;R.marks=[{k:'A',n:`Marca del 90° · ${dn(i)}`,p:M}];
+    R.facts=[[`Take-up de ${dn(i)}`,fr(ded)],['Altura del stub',fr(H)]];
+    R.steps=[`Desde la punta del tubo mide ${fr(M)} y marca (${fr(H)} menos ${fr(ded)} de take-up).`,`Dobla con ${dn(i)}: pon la flecha en la marca, con la punta del tubo del lado del gancho (la parte que va a quedar parada).`,`Dobla hasta 90° (usa un nivel). Del piso a la punta tiene que dar ${fr(H)}.`];
+    if(od>0&&Math.abs(od-ded)>=1/32){const Mo=H-od,df=fr(Math.abs(od-ded)),e1=esc(dn(i)),e2=esc(dn(j));
+      R.extra=`<section><h2>Ojo si cambias de dobladora</h2><ol><li>Con ${e2} la marca va en <b>${fr(Mo)}</b>.</li><li>Si marcas para ${e1} (${fr(M)}) pero doblas con ${e2}, el stub sale <b>${fr(M+od)}</b>: queda ${df} más ${od>ded?'largo':'corto'}.</li><li>Si marcas para ${e2} (${fr(Mo)}) pero doblas con ${e1}, el stub sale <b>${fr(Mo+ded)}</b>: queda ${df} más ${ded>od?'largo':'corto'}.</li></ol></section>`}
+    if(bb>0){R.facts.push(['Back to back',fr(bb)]);R.steps.push(`Back to back: desde la espalda del primer 90° (la parte de afuera) mide ${fr(bb)} y marca. Pon la estrella del doblador en esa marca y dobla el segundo 90° en el mismo plano.`)}
+    if(M<=0)R.warn=`Con este doblador no sale un stub tan corto (necesitas más de ${fr(ded)}). Hazlo más alto y corta el tubo después del doblez.`;
+    R.fig={stub:{H,ded},len:Math.max(M+H*1.3,M+18,24)};return R}
+  if(m==='dob'){
+    const i=+v.sel,D=st.dob[i],t=num(D.t),pm=num(D.pm),ps=num(D.ps),ok=pm>0&&ps>pm,r=ps-pm;
+    R.marks=st.dob.map((d,j)=>({k:String(j+1),n:`Take-up · ${dn(j)}`,p:num(d.t)}));
+    if(ok)R.facts.push(['Take-up según la prueba',fr(r)]);
+    const t1=num(st.dob[0].t),t2=num(st.dob[1].t);if(t1>0&&t2>0)R.facts.push(['Diferencia entre las dos',fr(Math.abs(t1-t2))]);
+    if(pm>0&&ps>0&&!ok)R.warn='El stub que mediste tiene que ser más largo que la marca. Revisa las medidas.';
+    else if(ok&&!(Math.abs(r-t)<1/32))R.warn=`La prueba da ${fr(r)}, pero ${dn(i)} tiene guardado ${t>0?fr(t):'nada'}. Toca "Guardar take-up de la prueba" para usar el de la prueba.`;
+    R.steps=['Usa un pedazo de tubo de prueba, no el bueno.','Marca el tubo a 10" de la punta (o la medida que quieras) y escríbela en "Marca de prueba".','Pon la flecha de la dobladora en la marca y dobla a 90° con nivel.','Mide del piso a la punta del tubo y escríbelo en "Stub que te salió".','Take-up = stub − marca. Toca "Guardar take-up de la prueba" y queda guardado en este celular o computadora.'];
+    if(ok){R.tape=[{k:'M',p:pm}];R.fig={stub:{H:ps,ded:r},len:Math.max(pm+ps*1.3,pm+18,24)}}
+    else if(t>0){R.tape=[{k:'A',p:12-t}];R.fig={stub:{H:12,ded:t},len:Math.max(12-t+16,24)}}
+    return R}
+  if(m==='par'){
+    const H=num(v.h),D=num(v.d),S=num(v.s),n=Math.min(10,Math.max(2,parseInt(v.n,10)||0));
+    if(!(H>0&&D>0&&S>0))return {err:'Escribe la altura, la distancia y la separación entre tubos.'};
+    const c=offsetCore(H,D,a),f=Math.tan(a*Math.PI/360),adj=S*f;
+    const T=Array.from({length:n},(_,i)=>({A:c.A-i*adj,B:c.B-i*adj}));
+    R.marks=[{k:'A',n:`Tubo 1 · primera doblez · ${a}°`,p:c.A},{k:'B',n:`Tubo 1 · segunda doblez · ${a}°`,p:c.B}];
+    R.facts=[['Ajuste por tubo',fr(adj)],['Shrink',fr(c.s)],['Entre dobleces',fr(c.L)],['Multiplicador','×'+c.g.m]];
+    R.extra=`<section><h2>Marcas de cada tubo</h2><div class="scroll"><table><thead><tr><th>Tubo</th><th>Marca A</th><th>Marca B</th></tr></thead><tbody>${T.map((t,i)=>`<tr><td>Tubo ${i+1}</td><td>${fr(t.A)}</td><td>${fr(t.B)}</td></tr>`).join('')}</tbody></table></div></section>`;
+    R.steps=['El Tubo 1 es el que va del lado contrario hacia donde sale el offset (si el offset sube, el Tubo 1 es el de abajo).',`Cada tubo siguiente lleva sus dos marcas ${fr(adj)} más cerca de la punta (${fr(S)} × ${f.toFixed(3)}).`,'Todas las puntas arrancan parejas. Cada tubo se dobla igual que un offset normal: flecha en A, media vuelta, flecha en B.'];
+    if(T[n-1].A<0)R.warn='En el último tubo la marca A cae antes de la punta. Usa un ángulo más grande o deja los tubos más largos.';
+    R.fig={tubes:T.map((t,i)=>({b:[[t.A,+a],[t.B,-a]],y:i*S})),len:c.B+tailOf(c.B),obs:{t:'r',x:D,w:Math.max(3,c.L*.45),h:H*.8},par:1};return R}
+  return R}
+
+const walk=(b,len,y0)=>{let x=0,y=y0,d=0,p=0;const P=[[x,y]];for(const [q,a] of b){const l=q-p;x+=l*Math.cos(d);y+=l*Math.sin(d);P.push([x,y]);d+=a*Math.PI/180;p=q}const l=len-p;x+=l*Math.cos(d);y+=l*Math.sin(d);P.push([x,y]);return P};
+const svg=$('pic');let last=null;
+const draw=()=>{const R=last;if(!R||!R.fig){svg.innerHTML='';return}
+  const W=svg.clientWidth,Hh=svg.clientHeight;if(W<60||Hh<120)return;
+  const F=R.fig,pad=20,tapeH=118,sideH=Hh-tapeH,base=sideH-34,len=F.len,ground=base+5;
+  const T=F.stub?[]:F.tubes.map(t=>walk(t.b,len,t.y));
+  const maxY=F.stub?F.stub.H:Math.max(1,F.obs?(F.obs.h||F.obs.r*2):0,...T.flat().map(p=>p[1]));
+  const k=Math.min((W-2*pad)/len,(base-16)/maxY);
+  const X=x=>(pad+x*k).toFixed(1),Y=y=>(base-y*k).toFixed(1);
+  let g='<defs><pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#4a463e" stroke-width="2"/></pattern><linearGradient id="stl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f3f5"/><stop offset=".55" stop-color="#a9afb6"/><stop offset="1" stop-color="#6b7178"/></linearGradient></defs>';
+  g+=`<rect x="0" y="${ground}" width="${W}" height="10" fill="url(#hat)"/><line x1="0" x2="${W}" y1="${ground}" y2="${ground}" stroke="#6b665c" stroke-width="1.5"/>`;
+  const o=F.obs;
+  if(o&&o.t==='r')g+=`<rect x="${X(o.x)}" y="${(ground-o.h*k).toFixed(1)}" width="${(o.w*k).toFixed(1)}" height="${(o.h*k).toFixed(1)}" rx="3" fill="#2b2820" stroke="#5e584d"/>`;
+  if(o&&o.t==='c')g+=`<circle cx="${X(o.x)}" cy="${(ground-o.r*k).toFixed(1)}" r="${(o.r*k).toFixed(1)}" fill="#2b2820" stroke="#5e584d"/><circle cx="${X(o.x)}" cy="${(ground-o.r*k).toFixed(1)}" r="${(o.r*k*.55).toFixed(1)}" fill="none" stroke="#5e584d"/>`;
+  const tube=d=>`<path d="${d}" fill="none" stroke="#33363a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#c9ced4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(F.stub){const {H,ded}=F.stub,rr=Math.min(ded*.6,H*.35),ex=Math.max(rr+2,len-H+rr);
+    g+=tube(`M${X(0)} ${Y(H)} L${X(0)} ${Y(rr)} Q${X(0)} ${Y(0)} ${X(rr)} ${Y(0)} L${X(ex)} ${Y(0)}`)}
+  T.forEach(P=>{const e=P[P.length-1];g+=`<line x1="${X(e[0])}" y1="${Y(e[1])}" x2="${X(len)}" y2="${Y(e[1])}" stroke="var(--gold)" stroke-width="2" stroke-dasharray="4 4"/>`;g+=tube('M'+P.map(p=>X(p[0])+' '+Y(p[1])).join(' L'))});
+  if(T.length&&R.marks.length&&!F.par){const P=T[0];for(let j=1;j<P.length-1;j++){const a=P[j-1],b=P[j],c=P[j+1];
+    const u=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;return [dx/l,dy/l]};const d1=u(a,b),d2=u(b,c);let ox=d1[0]-d2[0],oy=d1[1]-d2[1];const ol=Math.hypot(ox,oy);if(ol<1e-3)continue;ox/=ol;oy/=ol;
+    const vx=+X(b[0]),vy=+Y(b[1]);g+=`<circle cx="${vx}" cy="${vy}" r="4" fill="var(--red)"/><text class="vl" x="${(vx+ox*17).toFixed(1)}" y="${(vy-oy*17+5).toFixed(1)}">${R.marks[j-1]?R.marks[j-1].k:''}</text>`}}
+  const kt=(W-2*pad)/len,ty=sideH+36,tw=(len*kt).toFixed(1);
+  g+=`<rect x="${pad}" y="${ty}" width="${tw}" height="14" rx="3" fill="url(#stl)" stroke="#33363a"/><rect x="${pad}" y="${ty+22}" width="${tw}" height="30" rx="2" fill="var(--gold)"/>`;
+  const step=kt>=3?1:kt>=1.5?2:6;let lab=6;if(lab*kt<40)lab=12;if(lab*kt<40)lab=24;if(lab*kt<40)lab=48;
+  for(let i=0;i<=len;i+=step){const x=(pad+i*kt).toFixed(1),big=i%12===0,mid=i%6===0;g+=`<line x1="${x}" x2="${x}" y1="${ty+22}" y2="${ty+22+(big?14:mid?10:6)}" stroke="#1a1400" stroke-width="${big?1.6:1}"/>`;if(i&&i%lab===0&&i<len-3)g+=`<text class="tn" x="${x}" y="${ty+48}">${i}</text>`}
+  let lu=-99;for(const m of (R.tape||R.marks)){if(!isFinite(m.p)||m.p<0||m.p>len)continue;const x=pad+m.p*kt,up=x-lu>=28;if(up)lu=x;const cy=up?ty-16:ty+68;
+    g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${up?ty-6:ty-2}" y2="${up?ty+52:ty+58}" stroke="var(--red)" stroke-width="2.5"/><circle cx="${x.toFixed(1)}" cy="${cy}" r="11" fill="var(--red)"/><text class="bt" x="${x.toFixed(1)}" y="${cy+5}">${m.k}</text>`}
+  svg.innerHTML=g};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+const CAP={stub:'Arriba: el tubo con el 90° ya hecho. Abajo: el tubo derecho con la marca, medida desde la punta (lado izquierdo).',par:'Arriba: los tubos ya doblados, el Tubo 1 es el de abajo; la línea punteada es lo que se encoge cada tubo. Abajo: la marca del Tubo 1, medida desde la punta.'};
+function render(){
+  const M=MODES[st.mode];
+  $('tabs').innerHTML=Object.entries(MODES).map(([k,x])=>`<button type="button" class="tab" data-m="${k}" aria-pressed="${k===st.mode}">${x.t}</button>`).join('');
+  $('desc').textContent=M.d;
+  const isT=st.mode==='tabla';$('calc').hidden=isT;$('tabla').hidden=!isT;if(isT)return;
+  const v=st.v[st.mode];let h='';
+  const PH={t:'ej. 5',pm:'ej. 10',ps:'ej. 15 1/8'};
+  const box=(id,l,hint,val,txt)=>`<div class="fld"><label for="f-${id}">${l}</label><div class="inp"><input id="f-${id}" data-d="${id}" value="${esc(val??'')}" ${txt?'maxlength="28"':`placeholder="${PH[id]}"`}>${txt?'':'<span>pulg</span>'}</div>${hint?`<small>${hint}</small>`:''}</div>`;
+  if(st.mode==='dob'){const i=+v.sel,D=st.dob[i];
+    h=`<div class="fld"><span class="lab">¿Cuál vas a editar?</span><div class="chips">${st.dob.map((d,j)=>`<button type="button" class="chip" data-sel="${j}" aria-pressed="${j===i}">${esc(dn(j))}</button>`).join('')}</div></div>`
+    +box('n','Nombre','Para reconocerla, ej. "La roja de la obra"',D.n,1)
+    +box('t','Take-up (descuento del 90°)','Viene marcado en la dobladora. Si no lo trae, haz la prueba de abajo.',D.t)
+    +`<div class="fld"><span class="lab">Números típicos de EMT</span><div class="chips">${PRE.map(([t,s])=>`<button type="button" class="chip" data-pre="${t}">${s} · ${t}"</button>`).join('')}</div></div>`
+    +`<h2 style="margin-top:20px">Prueba para sacar el take-up</h2>`
+    +box('pm','Marca de prueba','A cuántas pulgadas de la punta marcaste',D.pm)
+    +box('ps','Stub que te salió','Del piso a la punta, después de doblar a 90°',D.ps)
+    +`<button type="button" class="copy" id="usetest">Guardar take-up de la prueba</button><small>Se guarda en este celular o computadora.</small>`;
+    $('form').innerHTML=h;$('cap').textContent='La prueba: marcas el tubo (M), lo doblas a 90° y mides el stub. Take-up = stub − marca.';out();return}
+  for(const [id,l,hint] of M.f){
+    if(id==='dob'){h+=`<div class="fld"><span class="lab">¿Con cuál dobladora vas a doblar?</span><div class="chips">${st.dob.map((d,j)=>{const t=num(d.t);return `<button type="button" class="chip" data-dob="${j}" aria-pressed="${String(j)===v.dob}">${esc(dn(j))} · ${t>0?fr(t):'sin take-up'}</button>`}).join('')}</div><button type="button" class="ghost" data-go="dob">Cambiar take-up o hacer la prueba</button></div>`;continue}
+    const isN=id==='n';
+    h+=`<div class="fld"><label for="f-${id}">${l}</label><div class="inp"><input id="f-${id}" data-k="${id}" value="${esc(v[id]??'')}" ${isN?'inputmode="numeric"':''} placeholder="${isN?'3':'ej. 24 1/2'}"><span>${isN?'tubos':'pulg'}</span></div>${hint?`<small>${hint}</small>`:''}</div>`}
+  if(M.ang)h+=`<div class="fld"><span class="lab">Ángulo</span><div class="chips">${Object.keys(ANG).map(a=>`<button type="button" class="chip" data-a="${a}" aria-pressed="${v.ang===a}">${a}°</button>`).join('')}</div></div>`;
+  h+=`<small>Puedes escribir 24, 24.5, 24 1/2 o 2' 6".</small><button type="button" class="ghost" id="reset">Volver al ejemplo</button>`;
+  $('form').innerHTML=h;$('cap').textContent=CAP[st.mode]||'Arriba: el tubo ya doblado; la línea punteada es lo que se encoge (shrink). Abajo: el tubo derecho con las marcas, medidas desde la punta (lado izquierdo).';
+  out()}
+function out(){
+  const R=calc();last=R.err?null:R;
+  if(R.err){$('marks').innerHTML=`<p class="empty">${esc(R.err)}</p>`;$('more').innerHTML='';draw();return}
+  $('marks').innerHTML=R.marks.length?R.marks.map(m=>`<div class="mk"><b class="bd">${m.k}</b><div><div class="mn">${esc(m.n)}</div><div class="mv">${fr(m.p)}</div><div class="ms">${sub(m.p)}</div></div></div>`).join(''):`<p class="empty">${esc(R.note||'')}</p>`;
+  let h=R.warn?`<div class="warn">${esc(R.warn)}</div>`:'';
+  if(R.facts.length)h+=`<div class="facts">${R.facts.map(([l,v],i)=>`<div class="ft${i===0?' hi':''}"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+  h+=R.extra||'';
+  if(R.steps.length)h+=`<section><h2>${st.mode==='dob'?'Cómo hacer la prueba':'Cómo doblarlo'}</h2><ol>${R.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></section>`;
+  h+=`<div class="row"><button type="button" class="copy" id="copy">Copiar medidas</button></div>`;
+  $('more').innerHTML=h;draw()}
+function copyText(){const R=last;if(!R)return '';const M=MODES[st.mode],v=st.v[st.mode];
+  return [M.t+(M.ang?' a '+v.ang+'°':''),...R.marks.map(m=>(st.mode==='dob'?'':`Marca ${m.k} · `)+`${m.n}: ${fr(m.p)}`),...R.facts.map(([l,x])=>`${l}: ${x}`)].join('\n')}
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;st.mode=b.dataset.m;save();render()});
+$('form').addEventListener('submit',e=>e.preventDefault());
+$('form').addEventListener('input',e=>{const k=e.target.dataset.k,d=e.target.dataset.d;
+  if(k)st.v[st.mode][k]=e.target.value;
+  else if(d){const i=+st.v.dob.sel;st.dob[i][d]=e.target.value;if(d==='n'){const c=$('form').querySelector(`[data-sel="${i}"]`);if(c)c.textContent=dn(i)}const u=$('usetest');if(u)u.textContent='Guardar take-up de la prueba'}
+  else return;save();out()});
+$('form').addEventListener('click',e=>{const q=s=>e.target.closest(s);let c;
+  if(c=q('[data-a]')){st.v[st.mode].ang=c.dataset.a;for(const x of $('form').querySelectorAll('[data-a]'))x.setAttribute('aria-pressed',x===c);save();out();return}
+  if(c=q('[data-dob]')){st.v.stub.dob=c.dataset.dob;for(const x of $('form').querySelectorAll('[data-dob]'))x.setAttribute('aria-pressed',x===c);save();out();return}
+  if(c=q('[data-sel]')){st.v.dob.sel=c.dataset.sel;save();render();return}
+  if(c=q('[data-pre]')){st.dob[+st.v.dob.sel].t=c.dataset.pre;$('f-t').value=c.dataset.pre;save();out();return}
+  if(q('[data-go]')){st.mode='dob';st.v.dob.sel=st.v.stub.dob;save();render();window.scrollTo(0,0);return}
+  if(e.target.id==='usetest'){const D=st.dob[+st.v.dob.sel],r=num(D.ps)-num(D.pm);
+    if(num(D.pm)>0&&r>0){D.t=fr(r).replace('"','');$('f-t').value=D.t;e.target.textContent='Guardado';save();out()}else e.target.textContent='Primero escribe la marca y el stub';return}
+  if(e.target.id==='reset'){st.v[st.mode]=JSON.parse(JSON.stringify(DEF[st.mode]));save();render()}});
+$('more').addEventListener('click',e=>{if(e.target.id!=='copy')return;const b=e.target;
+  try{navigator.clipboard.writeText(copyText()).then(()=>{b.textContent='Copiado'},()=>{b.textContent='No se pudo copiar'})}catch(err){b.textContent='No se pudo copiar'}});
+
+/* App: instalar en el teléfono y funcionar sin internet */
+let ask=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});
+addEventListener('appinstalled',()=>{ask=null;$('install').hidden=true});
+$('install').addEventListener('click',async()=>{if(!ask)return;ask.prompt();try{await ask.userChoice}catch(e){}ask=null;$('install').hidden=true});
+if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+
+render();
+}
+</script>
+</body>
+</html>
