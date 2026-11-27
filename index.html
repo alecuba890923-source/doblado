@@ -78,6 +78,9 @@ ol li{margin-bottom:6px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .copy{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);font-weight:600}
 #install{margin-top:12px;background:var(--gold);color:#140f00}
+.test{border:1px dashed #5e584d;border-radius:12px;padding:12px 14px}
+.test summary{cursor:pointer;font-weight:600;color:var(--gold);min-height:28px}
+.test[open] summary{margin-bottom:10px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
 th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -165,7 +168,7 @@ const MODES={
   offset:{t:'Offset',d:'Para esquivar algo que sobresale (una caja, un tubo, un escalón) y seguir derecho.',ang:1,f:[['h','Altura del offset','Cuánto se tiene que despegar el tubo'],['d','Distancia al obstáculo','Desde la punta del tubo hasta donde empieza el obstáculo']]},
   s3:{t:'Saddle 3 puntos',d:'Para brincar por encima de un tubo redondo u otra cosa chica, con 3 dobleces (45° al centro, 22.5° a los lados).',f:[['h','Altura del obstáculo','Ej: lo que mide de grueso el tubo que vas a brincar'],['d','Distancia al centro del obstáculo','Desde la punta del tubo']]},
   s4:{t:'Saddle 4 puntos',d:'Para pasar por encima de algo ancho (una viga, un ducto), con 4 dobleces.',ang:1,f:[['h','Altura del obstáculo',''],['d','Distancia al obstáculo','Desde la punta del tubo hasta donde empieza'],['w','Ancho del obstáculo','Súmale 1" o 2" de holgura']]},
-  stub:{t:'Stub 90°',d:'Para subir el tubo derecho a 90° desde el piso o la pared, con la Dobladora 1 o la 2. También el back to back.',f:[['h','Altura del stub','Desde el piso hasta la punta del tubo'],['dob'],['bb','Back to back (opcional)','Largo por fuera entre los dos 90°']]},
+  stub:{t:'Stub 90°',d:'Para subir el tubo derecho a 90° desde el piso o la pared, con la Dobladora 1 o la 2. También el back to back.',f:[['h','Altura del stub','Desde el piso hasta la punta del tubo'],['dob'],['prueba'],['bb','Back to back (opcional)','Largo por fuera entre los dos 90°']]},
   dob:{t:'Mis dobladoras',d:'Guarda el take-up de tus dos dobladoras. Si una no lo trae marcado, haz la prueba y la calculadora lo saca.'},
   roll:{t:'Rolling offset',d:'Offset que sube y se va de lado al mismo tiempo (en diagonal).',ang:1,f:[['v','Cuánto sube','Medida vertical del offset'],['hz','Cuánto se va de lado','Medida horizontal del offset'],['d','Distancia al obstáculo','Desde la punta del tubo']]},
   par:{t:'Offsets paralelos',d:'Varios tubos juntos haciendo el mismo offset, para que queden parejos.',ang:1,f:[['h','Altura del offset',''],['d','Distancia al obstáculo','Desde la punta del Tubo 1'],['s','Separación centro a centro','De un tubo al otro'],['n','Cuántos tubos','']]},
@@ -229,13 +232,18 @@ function calc(){
     if(A<0)R.warn='La marca A cae antes de la punta del tubo: el obstáculo está muy cerca. Usa un ángulo más grande o deja el tubo más largo.';
     R.fig={tubes:[{b:[[A,+a],[B,-a],[C,-a],[E,+a]],y:0}],len:E+tailOf(E),obs:{t:'r',x:D,w:Wd,h:H*.85}};return R}
   if(m==='stub'){
-    const i=+v.dob,j=1-i,H=num(v.h),ded=num(st.dob[i].t),od=num(st.dob[j].t),bb=num(v.bb);
-    if(!(H>0))return {err:'Escribe la altura del stub.'};if(!(ded>0))return {err:`${dn(i)} todavía no tiene take-up. Pónselo en la pestaña Mis dobladoras.`};
+    const i=+v.dob,j=1-i,H=num(v.h),od=num(st.dob[j].t),bb=num(v.bb);
+    const pm=num(st.dob[i].pm),ps=num(st.dob[i].ps),okT=pm>0&&ps>pm,rT=ps-pm,saved=num(st.dob[i].t),ded=saved>0?saved:(okT?rT:NaN);
+    if(!(H>0))return {err:'Escribe la altura del stub.'};if(!(ded>0))return {err:`${dn(i)} todavía no tiene take-up. Haz la prueba aquí arriba o pónselo en Mis dobladoras.`};
     const M=H-ded;R.marks=[{k:'A',n:`Marca del 90° · ${dn(i)}`,p:M}];
+    if(od>0&&Math.abs(od-ded)>=1/32)R.marks.push({k:'B',n:`Si usas ${dn(j)} (take-up ${fr(od)})`,p:H-od});
+    R.tape=[{k:'A',p:M}];
     R.facts=[[`Take-up de ${dn(i)}`,fr(ded)],['Altura del stub',fr(H)]];
+    if(okT){R.facts.push(['Take-up según la prueba',fr(rT)]);if(saved>0&&Math.abs(rT-saved)>=1/32)R.warn=`La prueba da ${fr(rT)}, pero ${dn(i)} tiene guardado ${fr(saved)}. Toca "Guardar take-up de la prueba" para usar el de la prueba.`}
+    else if(pm>0&&ps>0)R.warn='En la prueba, el stub que mediste tiene que ser más largo que la marca. Revisa las medidas.';
     R.steps=[`Desde la punta del tubo mide ${fr(M)} y marca (${fr(H)} menos ${fr(ded)} de take-up).`,`Dobla con ${dn(i)}: pon la flecha en la marca, con la punta del tubo del lado del gancho (la parte que va a quedar parada).`,`Dobla hasta 90° (usa un nivel). Del piso a la punta tiene que dar ${fr(H)}.`];
     if(od>0&&Math.abs(od-ded)>=1/32){const Mo=H-od,df=fr(Math.abs(od-ded)),e1=esc(dn(i)),e2=esc(dn(j));
-      R.extra=`<section><h2>Ojo si cambias de dobladora</h2><ol><li>Con ${e2} la marca va en <b>${fr(Mo)}</b>.</li><li>Si marcas para ${e1} (${fr(M)}) pero doblas con ${e2}, el stub sale <b>${fr(M+od)}</b>: queda ${df} más ${od>ded?'largo':'corto'}.</li><li>Si marcas para ${e2} (${fr(Mo)}) pero doblas con ${e1}, el stub sale <b>${fr(Mo+ded)}</b>: queda ${df} más ${ded>od?'largo':'corto'}.</li></ol></section>`}
+      R.extra=`<section><h2>Ojo si cambias de dobladora</h2><ol><li>Si marcas para ${e1} (${fr(M)}) pero doblas con ${e2}, el stub sale <b>${fr(M+od)}</b>: queda ${df} más ${od>ded?'largo':'corto'}.</li><li>Si marcas para ${e2} (${fr(Mo)}) pero doblas con ${e1}, el stub sale <b>${fr(Mo+ded)}</b>: queda ${df} más ${ded>od?'largo':'corto'}.</li></ol></section>`}
     if(bb>0){R.facts.push(['Back to back',fr(bb)]);R.steps.push(`Back to back: desde la espalda del primer 90° (la parte de afuera) mide ${fr(bb)} y marca. Pon la estrella del doblador en esa marca y dobla el segundo 90° en el mismo plano.`)}
     if(M<=0)R.warn=`Con este doblador no sale un stub tan corto (necesitas más de ${fr(ded)}). Hazlo más alto y corta el tubo después del doblez.`;
     R.fig={stub:{H,ded},len:Math.max(M+H*1.3,M+18,24)};return R}
@@ -313,6 +321,11 @@ function render(){
     +`<button type="button" class="copy" id="usetest">Guardar take-up de la prueba</button><small>Se guarda en este celular o computadora.</small>`;
     $('form').innerHTML=h;$('cap').textContent='La prueba: marcas el tubo (M), lo doblas a 90° y mides el stub. Take-up = stub − marca.';out();return}
   for(const [id,l,hint] of M.f){
+    if(id==='prueba'){const D=st.dob[+v.dob];
+      h+=`<details class="fld test"${D.pm||D.ps?' open':''}><summary>¿No sabes el take-up de ${esc(dn(+v.dob))}? Haz la prueba</summary><small style="margin-bottom:10px">Marca un tubo de prueba, dóblalo a 90° y mide el stub. Take-up = stub − marca.</small>`
+        +box('pm','Marca de prueba','A cuántas pulgadas de la punta marcaste',D.pm)
+        +box('ps','Stub que te salió','Del piso a la punta, después de doblar a 90°',D.ps)
+        +`<button type="button" class="copy" id="usetest">Guardar take-up de la prueba</button></details>`;continue}
     if(id==='dob'){h+=`<div class="fld"><span class="lab">¿Con cuál dobladora vas a doblar?</span><div class="chips">${st.dob.map((d,j)=>{const t=num(d.t);return `<button type="button" class="chip" data-dob="${j}" aria-pressed="${String(j)===v.dob}">${esc(dn(j))} · ${t>0?fr(t):'sin take-up'}</button>`}).join('')}</div><button type="button" class="ghost" data-go="dob">Cambiar take-up o hacer la prueba</button></div>`;continue}
     const isN=id==='n';
     h+=`<div class="fld"><label for="f-${id}">${l}</label><div class="inp"><input id="f-${id}" data-k="${id}" value="${esc(v[id]??'')}" ${isN?'inputmode="numeric"':''} placeholder="${isN?'3':'ej. 24 1/2'}"><span>${isN?'tubos':'pulg'}</span></div>${hint?`<small>${hint}</small>`:''}</div>`}
@@ -337,7 +350,7 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!
 $('form').addEventListener('submit',e=>e.preventDefault());
 $('form').addEventListener('input',e=>{const k=e.target.dataset.k,d=e.target.dataset.d;
   if(k)st.v[st.mode][k]=e.target.value;
-  else if(d){const i=+st.v.dob.sel;st.dob[i][d]=e.target.value;if(d==='n'){const c=$('form').querySelector(`[data-sel="${i}"]`);if(c)c.textContent=dn(i)}const u=$('usetest');if(u)u.textContent='Guardar take-up de la prueba'}
+  else if(d){const i=+(st.mode==='stub'?st.v.stub.dob:st.v.dob.sel);st.dob[i][d]=e.target.value;if(d==='n'){const c=$('form').querySelector(`[data-sel="${i}"]`);if(c)c.textContent=dn(i)}const u=$('usetest');if(u)u.textContent='Guardar take-up de la prueba'}
   else return;save();out()});
 $('form').addEventListener('click',e=>{const q=s=>e.target.closest(s);let c;
   if(c=q('[data-a]')){st.v[st.mode].ang=c.dataset.a;for(const x of $('form').querySelectorAll('[data-a]'))x.setAttribute('aria-pressed',x===c);save();out();return}
@@ -345,8 +358,10 @@ $('form').addEventListener('click',e=>{const q=s=>e.target.closest(s);let c;
   if(c=q('[data-sel]')){st.v.dob.sel=c.dataset.sel;save();render();return}
   if(c=q('[data-pre]')){st.dob[+st.v.dob.sel].t=c.dataset.pre;$('f-t').value=c.dataset.pre;save();out();return}
   if(q('[data-go]')){st.mode='dob';st.v.dob.sel=st.v.stub.dob;save();render();window.scrollTo(0,0);return}
-  if(e.target.id==='usetest'){const D=st.dob[+st.v.dob.sel],r=num(D.ps)-num(D.pm);
-    if(num(D.pm)>0&&r>0){D.t=fr(r).replace('"','');$('f-t').value=D.t;e.target.textContent='Guardado';save();out()}else e.target.textContent='Primero escribe la marca y el stub';return}
+  if(e.target.id==='usetest'){const D=st.dob[+(st.mode==='stub'?st.v.stub.dob:st.v.dob.sel)],r=num(D.ps)-num(D.pm);
+    if(num(D.pm)>0&&r>0){D.t=fr(r).replace('"','');save();
+      if(st.mode==='stub'){render();const u=$('usetest');if(u)u.textContent='Guardado'}else{$('f-t').value=D.t;e.target.textContent='Guardado';out()}}
+    else e.target.textContent='Primero escribe la marca y el stub';return}
   if(e.target.id==='reset'){st.v[st.mode]=JSON.parse(JSON.stringify(DEF[st.mode]));save();render()}});
 $('more').addEventListener('click',e=>{if(e.target.id!=='copy')return;const b=e.target;
   try{navigator.clipboard.writeText(copyText()).then(()=>{b.textContent='Copiado'},()=>{b.textContent='No se pudo copiar'})}catch(err){b.textContent='No se pudo copiar'}});
