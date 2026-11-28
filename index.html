@@ -33,8 +33,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 header .wrap{padding-top:22px}
 h1{font:700 clamp(34px,5.2vw,50px)/1.05 "Barlow Condensed","Roboto Condensed",Barlow,sans-serif;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
 .sub{color:var(--mut);margin:0;max-width:64ch}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;scrollbar-width:none}
-.tab{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:16px 0 4px;max-width:720px}
+.tab{min-height:48px;padding:6px 8px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;line-height:1.15}
 .tab[aria-pressed=true]{background:var(--gold);color:#140f00;border-color:var(--gold)}
 .tab:focus-visible,.chip:focus-visible,.ghost:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .desc{color:var(--mut);margin:8px 0 16px}
@@ -165,14 +165,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const ANG={'10':{m:6,s:1/16},'22.5':{m:2.6,s:3/16},'30':{m:2,s:1/4},'45':{m:1.4,s:3/8},'60':{m:1.2,s:1/2}};
 const PRE=[['5','1/2"'],['6','3/4"'],['8','1"'],['11','1 1/4"']];
 const MODES={
-  offset:{t:'Offset',d:'Para esquivar algo que sobresale (una caja, un tubo, un escalón) y seguir derecho.',ang:1,f:[['h','Altura del offset','Cuánto se tiene que despegar el tubo'],['d','Distancia al obstáculo','Desde la punta del tubo hasta donde empieza el obstáculo']]},
-  s3:{t:'Saddle 3 puntos',d:'Para brincar por encima de un tubo redondo u otra cosa chica, con 3 dobleces (45° al centro, 22.5° a los lados).',f:[['h','Altura del obstáculo','Ej: lo que mide de grueso el tubo que vas a brincar'],['d','Distancia al centro del obstáculo','Desde la punta del tubo']]},
-  s4:{t:'Saddle 4 puntos',d:'Para pasar por encima de algo ancho (una viga, un ducto), con 4 dobleces.',ang:1,f:[['h','Altura del obstáculo',''],['d','Distancia al obstáculo','Desde la punta del tubo hasta donde empieza'],['w','Ancho del obstáculo','Súmale 1" o 2" de holgura']]},
-  stub:{t:'Stub 90°',d:'Para subir el tubo derecho a 90° desde el piso o la pared, con la Dobladora 1 o la 2. También el back to back.',f:[['h','Altura del stub','Desde el piso hasta la punta del tubo'],['dob'],['prueba'],['bb','Back to back (opcional)','Largo por fuera entre los dos 90°']]},
-  dob:{t:'Mis dobladoras',d:'Guarda el take-up de tus dos dobladoras. Si una no lo trae marcado, haz la prueba y la calculadora lo saca.'},
-  roll:{t:'Rolling offset',d:'Offset que sube y se va de lado al mismo tiempo (en diagonal).',ang:1,f:[['v','Cuánto sube','Medida vertical del offset'],['hz','Cuánto se va de lado','Medida horizontal del offset'],['d','Distancia al obstáculo','Desde la punta del tubo']]},
-  par:{t:'Offsets paralelos',d:'Varios tubos juntos haciendo el mismo offset, para que queden parejos.',ang:1,f:[['h','Altura del offset',''],['d','Distancia al obstáculo','Desde la punta del Tubo 1'],['s','Separación centro a centro','De un tubo al otro'],['n','Cuántos tubos','']]},
-  tabla:{t:'Tabla',d:'Multiplicadores, shrink y descuentos de un vistazo.'}
+  offset:{s:'Offset',t:'Offset',d:'Para esquivar algo que sobresale (una caja, un tubo, un escalón) y seguir derecho.',ang:1,f:[['h','Altura del offset','Cuánto se tiene que despegar el tubo'],['d','Distancia al obstáculo','Desde la punta del tubo hasta donde empieza el obstáculo']]},
+  s3:{s:'Saddle 3',t:'Saddle 3 puntos',d:'Para brincar por encima de un tubo redondo u otra cosa chica, con 3 dobleces (45° al centro, 22.5° a los lados).',f:[['h','Altura del obstáculo','Ej: lo que mide de grueso el tubo que vas a brincar'],['d','Distancia al centro del obstáculo','Desde la punta del tubo']]},
+  s4:{s:'Saddle 4',t:'Saddle 4 puntos',d:'Para pasar por encima de algo ancho (una viga, un ducto), con 4 dobleces.',ang:1,f:[['h','Altura del obstáculo',''],['d','Distancia al obstáculo','Desde la punta del tubo hasta donde empieza'],['w','Ancho del obstáculo','Súmale 1" o 2" de holgura']]},
+  stub:{s:'Stub 90°',t:'Stub 90°',d:'Para subir el tubo derecho a 90° desde el piso o la pared, con la Dobladora 1 o la 2. También el back to back.',f:[['h','Altura del stub','Desde el piso hasta la punta del tubo'],['dob'],['prueba'],['bb','Back to back (opcional)','Largo por fuera entre los dos 90°']]},
+  dob:{s:'Dobladoras',t:'Mis dobladoras',d:'Guarda el take-up de tus dos dobladoras. Si una no lo trae marcado, haz la prueba y la calculadora lo saca.'},
+  roll:{s:'Rolling',t:'Rolling offset',d:'Offset que sube y se va de lado al mismo tiempo (en diagonal).',ang:1,f:[['v','Cuánto sube','Medida vertical del offset'],['hz','Cuánto se va de lado','Medida horizontal del offset'],['d','Distancia al obstáculo','Desde la punta del tubo']]},
+  par:{s:'Paralelos',t:'Offsets paralelos',d:'Varios tubos juntos haciendo el mismo offset, para que queden parejos.',ang:1,f:[['h','Altura del offset',''],['d','Distancia al obstáculo','Desde la punta del Tubo 1'],['s','Separación centro a centro','De un tubo al otro'],['n','Cuántos tubos','']]},
+  tabla:{s:'Tabla',t:'Tabla',d:'Multiplicadores, shrink y descuentos de un vistazo.'}
 };
 const DEF={offset:{h:'6',d:'40',ang:'30'},s3:{h:'3',d:'30'},s4:{h:'6',d:'30',w:'12',ang:'30'},stub:{h:'12',dob:'0',bb:''},dob:{sel:'0'},roll:{v:'6',hz:'8',d:'40',ang:'45'},par:{h:'6',d:'40',s:'2',n:'3',ang:'30'}};
 const KEY='doblado-v1';
@@ -304,7 +304,7 @@ const ro=new ResizeObserver(draw);ro.observe(svg);
 const CAP={stub:'Arriba: el tubo con el 90° ya hecho. Abajo: el tubo derecho con la marca, medida desde la punta (lado izquierdo).',par:'Arriba: los tubos ya doblados, el Tubo 1 es el de abajo; la línea punteada es lo que se encoge cada tubo. Abajo: la marca del Tubo 1, medida desde la punta.'};
 function render(){
   const M=MODES[st.mode];
-  $('tabs').innerHTML=Object.entries(MODES).map(([k,x])=>`<button type="button" class="tab" data-m="${k}" aria-pressed="${k===st.mode}">${x.t}</button>`).join('');
+  $('tabs').innerHTML=Object.entries(MODES).map(([k,x])=>`<button type="button" class="tab" data-m="${k}" aria-pressed="${k===st.mode}">${x.s}</button>`).join('');
   $('desc').textContent=M.d;
   const isT=st.mode==='tabla';$('calc').hidden=isT;$('tabla').hidden=!isT;if(isT)return;
   const v=st.v[st.mode];let h='';
